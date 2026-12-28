@@ -5,6 +5,7 @@ const events = [
     name: 'Tilak Ceremony',
     subtitle: 'A celebration of family and blessings',
     date: '9 March 2027',
+    day: 'Tuesday',
     time: '10:00 AM',
     symbol: '❀',
     description:
@@ -14,6 +15,7 @@ const events = [
     name: 'Sangeet Ceremony',
     subtitle: 'An evening of music',
     date: '9 March 2027',
+    day: 'Tuesday',
     time: '5:00 PM',
     symbol: '♫',
     description:
@@ -23,6 +25,7 @@ const events = [
     name: 'Wedding Ceremony',
     subtitle: 'A promise of forever',
     date: '10 March 2027',
+    day: 'Wednesday',
     time: '9:00 AM onwards',
     symbol: '♡',
     description:
@@ -32,6 +35,7 @@ const events = [
     name: 'Reception',
     subtitle: 'An evening to remember',
     date: '10 March 2027',
+    day: 'Wednesday',
     time: '6:00 PM',
     symbol: '✦',
     description:
@@ -76,6 +80,7 @@ function Events() {
 
             <div className="event-meta">
               <span>{event.date}</span>
+              <span>{event.day}</span>
               <span>{event.time}</span>
             </div>
           </article>

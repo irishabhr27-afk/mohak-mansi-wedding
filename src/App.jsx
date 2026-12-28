@@ -44,7 +44,7 @@ function App() {
             </p>
 
             <div className="wedding-date">
-              <span>10</span>
+              <span>9 & 10</span>
               <div>
                 <strong>MARCH</strong>
                 <small>WEDNESDAY</small>

@@ -1,4 +1,3 @@
-
 :root {
   --ivory: #faf7f0;
   --gold: #b89556;
@@ -386,7 +385,6 @@ footer > span {
   }
 }
 
-
 .countdown-section {
   text-align: center;
   padding: 90px 20px;
@@ -447,7 +445,6 @@ footer > span {
     font-size: 45px;
   }
 }
-
 
 .events-section {
   padding: 100px 7%;
@@ -662,54 +659,65 @@ footer > span {
   }
 }
 
+/* THE LITTLE THINGS GALLERY */
+
 .gallery-section {
-  padding: 100px 7%;
+  padding: 110px 7%;
   text-align: center;
   background: #faf7f0;
 }
 
 .gallery-section h2 {
   font-family: "Cormorant Garamond", serif;
-  font-size: clamp(40px, 5vw, 58px);
+  font-size: clamp(42px, 5vw, 64px);
   font-weight: 400;
   margin: 15px 0;
+  color: #302b27;
 }
 
 .gallery-intro {
+  max-width: 580px;
+  margin: 0 auto 52px;
   color: #82796e;
   font-family: "Cormorant Garamond", serif;
-  font-size: 20px;
-  margin-bottom: 45px;
+  font-size: 21px;
+  line-height: 1.6;
 }
 
 .gallery-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px;
-  max-width: 1200px;
+  max-width: 1250px;
   margin: auto;
 }
 
 .gallery-item {
   position: relative;
-  height: 350px;
+  height: 340px;
   padding: 0;
   overflow: hidden;
   border: none;
+  border-radius: 3px;
   cursor: pointer;
   background: #e8ded0;
   text-align: left;
 }
 
+.gallery-item:nth-child(even) {
+  margin-top: 28px;
+}
+
 .gallery-item img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.6s ease;
+  transition: transform 0.7s ease;
 }
 
 .gallery-item:hover img {
-  transform: scale(1.07);
+  transform: scale(1.06);
 }
 
 .gallery-overlay {
@@ -718,11 +726,11 @@ footer > span {
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding: 25px;
+  padding: 22px;
   color: white;
   background: linear-gradient(
-    transparent 35%,
-    rgba(25, 20, 16, 0.7)
+    transparent 40%,
+    rgba(25, 20, 16, 0.72)
   );
 }
 
@@ -732,7 +740,7 @@ footer > span {
 }
 
 .gallery-overlay h3 {
-  font: 30px "Cormorant Garamond", serif;
+  font: 27px "Cormorant Garamond", serif;
   margin: 7px 0 0;
 }
 
@@ -740,7 +748,7 @@ footer > span {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(25, 22, 19, 0.95);
+  background: rgba(25, 22, 19, 0.96);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -770,18 +778,29 @@ footer > span {
   cursor: pointer;
 }
 
-@media (max-width: 750px) {
+@media (max-width: 1000px) {
   .gallery-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 750px) {
+  .gallery-section {
+    padding: 75px 5%;
+  }
+
+  .gallery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 
   .gallery-item {
-    height: 250px;
+    height: 280px;
+    margin-top: 0 !important;
   }
 
   .gallery-overlay {
-    padding: 12px;
+    padding: 14px;
   }
 
   .gallery-overlay h3 {
@@ -791,10 +810,40 @@ footer > span {
 
 @media (max-width: 450px) {
   .gallery-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 
   .gallery-item {
-    height: 320px;
+    height: 230px;
+  }
+
+  .gallery-overlay h3 {
+    font-size: 20px;
+  }
+
+  .gallery-overlay span {
+    font-size: 8px;
+    letter-spacing: 1.3px;
+  }
+
+  .gallery-intro {
+    font-size: 18px;
+    margin-bottom: 32px;
+  }
+
+  .gallery-lightbox {
+    padding: 18px;
+  }
+
+  .gallery-lightbox img {
+    max-width: 100%;
+    max-height: 75vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery-item img {
+    transition: none;
   }
 }
