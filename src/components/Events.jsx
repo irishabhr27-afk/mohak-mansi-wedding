@@ -1,14 +1,6 @@
 
 const events = [
-  {
-    name: "Bride's Haldi",
-    subtitle: 'A golden beginning',
-    date: '8 March 2027',
-    time: '8:00 AM',
-    symbol: '✧',
-    description:
-      'A beautiful tradition filled with blessings, laughter and sunshine.',
-  },
+
   {
     name: 'Tilak Ceremony',
     subtitle: 'A celebration of family and blessings',
