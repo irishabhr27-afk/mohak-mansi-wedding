@@ -373,3 +373,127 @@
     width: 100%;
   }
 }
+
+/* Extended RSVP dashboard */
+.dashboard-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.dashboard-detail {
+  display: block;
+  margin-top: 5px;
+  color: #82796e;
+  font-size: 10px;
+  line-height: 1.5;
+  white-space: normal;
+}
+
+.guest-table {
+  min-width: 1050px;
+}
+
+.guest-table th,
+.guest-table td {
+  vertical-align: top;
+}
+
+.guest-table td {
+  white-space: normal;
+  min-width: 90px;
+}
+
+.guest-table td:first-child {
+  min-width: 130px;
+}
+
+.guest-table td:nth-child(8) {
+  min-width: 145px;
+}
+
+@media (max-width: 850px) {
+  .dashboard-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Compact Recent Activity */
+.activity-section {
+  padding: 24px;
+}
+
+.activity-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 360px;
+  overflow-y: auto;
+  margin-top: 18px;
+}
+
+.activity-item {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 13px;
+  padding: 13px 4px;
+  border-bottom: 1px solid #eee9e2;
+}
+
+.activity-item:last-child {
+  border-bottom: none;
+}
+
+.activity-icon {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #f4f0e9;
+  color: #82796e;
+}
+
+.activity-content {
+  min-width: 0;
+}
+
+.activity-content strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #302c28;
+}
+
+.activity-content p {
+  margin: 4px 0 2px;
+  font-size: 11px;
+  color: #746d64;
+}
+
+.activity-content small {
+  font-size: 10px;
+  color: #999087;
+}
+
+.activity-time {
+  font-size: 10px;
+  color: #82796e;
+  text-align: right;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .activity-section {
+    padding: 18px 14px;
+  }
+
+  .activity-item {
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .activity-time {
+    grid-column: 2;
+    text-align: left;
+    white-space: normal;
+  }
+}

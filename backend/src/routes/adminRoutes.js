@@ -1,3 +1,4 @@
+
 const express = require('express')
 
 const {
@@ -8,6 +9,8 @@ const {
 const {
   getRSVPStats,
   getRSVPList,
+  getArrivalSchedule,
+  getRecentActivity,
 } = require('../controllers/adminRSVPController')
 
 const requireAdmin = require('../middleware/requireAdmin')
@@ -21,5 +24,7 @@ router.post('/login', loginAdmin)
 router.get('/me', requireAdmin, getAdminProfile)
 router.get('/stats', requireAdmin, getRSVPStats)
 router.get('/rsvps', requireAdmin, getRSVPList)
+router.get('/arrivals', requireAdmin, getArrivalSchedule)
+router.get('/activity', requireAdmin, getRecentActivity)
 
 module.exports = router

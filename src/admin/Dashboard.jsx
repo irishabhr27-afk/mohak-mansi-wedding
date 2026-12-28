@@ -13,6 +13,12 @@ import {
   ChevronRight,
   Heart,
   ShieldCheck,
+  Clock,
+  MapPin,
+  Train,
+  Plane,
+  Car,
+  Activity,
 } from 'lucide-react'
 import './Dashboard.css'
 
@@ -25,12 +31,22 @@ function Dashboard({ token, adminEmail, onLogout }) {
     attending: 0,
     notAttending: 0,
     confirmedGuests: 0,
+    accommodationRequests: 0,
+    accommodationRooms: 0,
+    accommodationPeople: 0,
   })
 
   const [guests, setGuests] = useState([])
- const [search, setSearch] = useState('')
-const [appliedSearch, setAppliedSearch] = useState('')
-const [attendance, setAttendance] = useState('')
+  const [arrivals, setArrivals] = useState([])
+  const [activities, setActivities] = useState([])
+
+  const [arrivalDateFilter, setArrivalDateFilter] = useState('')
+  const [arrivalModeFilter, setArrivalModeFilter] = useState('')
+  const [showTodayOnly, setShowTodayOnly] = useState(false)
+
+  const [search, setSearch] = useState('')
+  const [appliedSearch, setAppliedSearch] = useState('')
+  const [attendance, setAttendance] = useState('')
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
   const [totalGuests, setTotalGuests] = useState(0)
@@ -39,13 +55,9 @@ const [attendance, setAttendance] = useState('')
   const [exporting, setExporting] = useState(false)
   const [error, setError] = useState('')
 
-  const headers = {
-    Authorization: `Bearer ${token}`,
-  }
-
   const fetchStats = useCallback(async () => {
     const response = await fetch(`${API_URL}/api/admin/stats`, {
-      headers,
+      headers: { Authorization: `Bearer ${token}` },
     })
 
     const result = await response.json()
@@ -62,54 +74,94 @@ const [attendance, setAttendance] = useState('')
     setStats(result.stats)
   }, [token, onLogout])
 
- 
-const fetchGuests = useCallback(async () => {
-  const params = new URLSearchParams({
-    page: String(page),
-    limit: String(PAGE_SIZE),
-  })
+  const fetchGuests = useCallback(async () => {
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: String(PAGE_SIZE),
+    })
 
-  if (appliedSearch) {
-    params.set('search', appliedSearch)
-  }
+    if (appliedSearch) params.set('search', appliedSearch)
+    if (attendance) params.set('attendance', attendance)
 
-  if (attendance) {
-    params.set('attendance', attendance)
-  }
+    const response = await fetch(
+      `${API_URL}/api/admin/rsvps?${params.toString()}`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    )
 
-  const response = await fetch(
-    `${API_URL}/api/admin/rsvps?${params.toString()}`,
-    { headers }
-  )
+    const result = await response.json()
 
-  const result = await response.json()
+    if (response.status === 401) {
+      onLogout()
+      throw new Error('Your session has expired. Please log in again.')
+    }
 
-  if (response.status === 401) {
-    onLogout()
-    throw new Error('Your session has expired. Please log in again.')
-  }
+    if (!response.ok) {
+      throw new Error(result.message || 'Unable to load guest list')
+    }
 
-  if (!response.ok) {
-    throw new Error(result.message || 'Unable to load guest list')
-  }
+    setGuests(result.data)
+    setTotalPages(Math.max(1, result.pagination.totalPages))
+    setTotalGuests(result.pagination.total)
+  }, [token, page, appliedSearch, attendance, onLogout])
 
-  setGuests(result.data)
-  setTotalPages(Math.max(1, result.pagination.totalPages))
-  setTotalGuests(result.pagination.total)
-}, [token, page, appliedSearch, attendance, onLogout])
+  const fetchArrivals = useCallback(async () => {
+    const response = await fetch(`${API_URL}/api/admin/arrivals`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+
+    const result = await response.json()
+
+    if (response.status === 401) {
+      onLogout()
+      throw new Error('Your session has expired. Please log in again.')
+    }
+
+    if (!response.ok) {
+      throw new Error(result.message || 'Unable to load arrival schedule')
+    }
+
+    setArrivals(result.data || [])
+  }, [token, onLogout])
+
+  const fetchActivity = useCallback(async () => {
+    const response = await fetch(
+      `${API_URL}/api/admin/activity?limit=20`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+      }
+    )
+
+    const result = await response.json()
+
+    if (response.status === 401) {
+      onLogout()
+      throw new Error('Your session has expired. Please log in again.')
+    }
+
+    if (!response.ok) {
+      throw new Error(result.message || 'Unable to load recent activity')
+    }
+
+    setActivities(result.data || [])
+  }, [token, onLogout])
 
   const refreshDashboard = useCallback(async () => {
     setLoading(true)
     setError('')
 
     try {
-      await Promise.all([fetchStats(), fetchGuests()])
+      await Promise.all([
+        fetchStats(),
+        fetchGuests(),
+        fetchArrivals(),
+        fetchActivity(),
+      ])
     } catch (err) {
       setError(err.message || 'Something went wrong')
     } finally {
       setLoading(false)
     }
-  }, [fetchStats, fetchGuests])
+  }, [fetchStats, fetchGuests, fetchArrivals, fetchActivity])
 
   useEffect(() => {
     refreshDashboard()
@@ -118,11 +170,49 @@ const fetchGuests = useCallback(async () => {
   function handleSearch(event) {
     event.preventDefault()
     setPage(1)
-    // The search is applied through the form's submitted state below.
     setAppliedSearch(search.trim())
   }
 
-  const displayedSearch = appliedSearch
+  // Format a date using the browser's local calendar date.
+  function getLocalDateKey(value) {
+    if (!value) return ''
+
+    const date = new Date(value)
+
+    if (Number.isNaN(date.getTime())) return ''
+
+    const year = date.getFullYear()
+    const month = String(date.getMonth() + 1).padStart(2, '0')
+    const day = String(date.getDate()).padStart(2, '0')
+
+    return `${year}-${month}-${day}`
+  }
+
+  const todayKey = getLocalDateKey(new Date())
+
+  const filteredArrivals = arrivals.filter((guest) => {
+    const arrivalDate = getLocalDateKey(guest.travel?.arrivalDate)
+    const mode = guest.travel?.mode || ''
+
+    if (!arrivalDate) return false
+
+    const matchesDate =
+      !arrivalDateFilter || arrivalDate === arrivalDateFilter
+
+    const matchesMode =
+      !arrivalModeFilter || mode === arrivalModeFilter
+
+    const matchesToday =
+      !showTodayOnly || arrivalDate === todayKey
+
+    return matchesDate && matchesMode && matchesToday
+  })
+
+  function clearArrivalFilters() {
+    setArrivalDateFilter('')
+    setArrivalModeFilter('')
+    setShowTodayOnly(false)
+  }
 
   const exportCSV = async () => {
     setExporting(true)
@@ -139,12 +229,12 @@ const fetchGuests = useCallback(async () => {
           limit: '100',
         })
 
-        if (displayedSearch) params.set('search', displayedSearch)
+        if (appliedSearch) params.set('search', appliedSearch)
         if (attendance) params.set('attendance', attendance)
 
         const response = await fetch(
           `${API_URL}/api/admin/rsvps?${params.toString()}`,
-          { headers }
+          { headers: { Authorization: `Bearer ${token}` } }
         )
 
         const result = await response.json()
@@ -179,18 +269,60 @@ const fetchGuests = useCallback(async () => {
         'Phone',
         'Attendance',
         'Guests',
+        'RSVP Type',
+        'Has Children Under 5',
+        'Children Under 5 Ages',
+        'Travel Mode',
+        'Vehicle Name',
+        'Vehicle Number',
+        'Origin City',
+        'Boarding Location',
+        'Arrival Location',
+        'Journey Date',
+        'Arrival Date',
+        'Expected Arrival Time',
+        'Arrival Time Status',
+        'Accommodation Required',
+        'Rooms',
+        'Accommodation People',
+        'Accommodation Requests',
         'Message',
         'Submitted At',
       ]
 
-      const rows = allRecords.map((guest) => [
-        guest.name,
-        guest.phone,
-        guest.attendance,
-        guest.guests,
-        guest.message,
-        new Date(guest.createdAt).toLocaleString(),
-      ])
+      const rows = allRecords.map((guest) => {
+        const travel = guest.travel || {}
+        const accommodation = guest.accommodation || {}
+
+        const date = (value) =>
+          value ? new Date(value).toLocaleDateString() : ''
+
+        return [
+          guest.name,
+          guest.phone,
+          guest.attendance,
+          guest.guests,
+          guest.rsvpType || 'individual',
+          guest.hasChildrenUnderFive ? 'Yes' : 'No',
+          guest.childrenUnderFiveAges || '',
+          travel.mode || '',
+          travel.vehicleName || '',
+          travel.vehicleNumber || '',
+          travel.originCity || '',
+          travel.boardingLocation || '',
+          travel.arrivalLocation || '',
+          date(travel.journeyDate),
+          date(travel.arrivalDate),
+          travel.expectedArrivalTime || '',
+          travel.arrivalTimeStatus || '',
+          accommodation.required ? 'Yes' : 'No',
+          accommodation.rooms || 0,
+          accommodation.people || 0,
+          accommodation.requests || '',
+          guest.message || '',
+          new Date(guest.createdAt).toLocaleString(),
+        ]
+      })
 
       const csv = [
         columns.map(escapeCSV).join(','),
@@ -237,7 +369,24 @@ const fetchGuests = useCallback(async () => {
       value: stats.confirmedGuests,
       icon: CalendarDays,
     },
+    {
+      label: 'Accommodation requests',
+      value: stats.accommodationRequests || 0,
+      icon: Users,
+    },
+    {
+      label: 'Rooms required',
+      value: stats.accommodationRooms || 0,
+      icon: CalendarDays,
+    },
   ]
+
+  const travelIcon = (mode) => {
+    if (mode === 'train') return <Train size={15} />
+    if (mode === 'flight') return <Plane size={15} />
+    if (mode === 'personal-vehicle') return <Car size={15} />
+    return <MapPin size={15} />
+  }
 
   return (
     <main className="dashboard-page">
@@ -249,6 +398,7 @@ const fetchGuests = useCallback(async () => {
 
         <div className="dashboard-account">
           <span>{adminEmail}</span>
+
           <button onClick={onLogout} aria-label="Sign out">
             <LogOut size={17} />
             <span>Sign out</span>
@@ -262,6 +412,7 @@ const fetchGuests = useCallback(async () => {
             <p className="dashboard-eyebrow">
               <ShieldCheck size={14} /> PRIVATE ADMINISTRATION
             </p>
+
             <h1>Wedding Dashboard</h1>
             <p>Manage your wedding RSVPs and guest information.</p>
           </div>
@@ -291,6 +442,7 @@ const fetchGuests = useCallback(async () => {
                 <div className="stat-icon">
                   <Icon size={20} />
                 </div>
+
                 <p>{card.label}</p>
                 <strong>{loading ? '—' : card.value}</strong>
               </article>
@@ -298,6 +450,190 @@ const fetchGuests = useCallback(async () => {
           })}
         </section>
 
+        {/* Recent activity */}
+        <section className="guest-section activity-section">
+          <div className="guest-heading">
+            <div>
+              <p className="dashboard-eyebrow">ADMINISTRATION</p>
+              <h2>Recent Activity</h2>
+              <p>Latest RSVP submissions and updates</p>
+            </div>
+
+            <Activity size={23} />
+          </div>
+
+          {activities.length === 0 ? (
+            <p className="empty-table">
+              {loading
+                ? 'Loading recent activity...'
+                : 'No RSVP activity available yet.'}
+            </p>
+          ) : (
+            <div className="activity-list">
+              {activities.map((item) => (
+                <article className="activity-item" key={item.id}>
+                  <div className="activity-icon">
+                    {item.type === 'updated'
+                      ? <RefreshCw size={16} />
+                      : <UserCheck size={16} />}
+                  </div>
+
+                  <div className="activity-content">
+                    <strong>{item.message}</strong>
+
+                    <p>
+                      {item.attendance === 'attending'
+                        ? 'Attending'
+                        : 'Not attending'}
+                      {' · '}
+                      {item.guests} guests
+                    </p>
+
+                    <small>{item.phone}</small>
+                  </div>
+
+                  <time className="activity-time">
+                    {item.timestamp
+                      ? new Date(item.timestamp).toLocaleString()
+                      : 'Date unavailable'}
+                  </time>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Arrival schedule */}
+        <section className="guest-section arrival-section">
+          <div className="guest-heading">
+            <div>
+              <p className="dashboard-eyebrow">TRAVEL MANAGEMENT</p>
+              <h2>Wedding Arrival Schedule</h2>
+              <p>
+                Showing {filteredArrivals.length} of {arrivals.length} arrivals
+              </p>
+            </div>
+
+            <Clock size={23} />
+          </div>
+
+          <div className="guest-filters arrival-filters">
+            <input
+              type="date"
+              value={arrivalDateFilter}
+              onChange={(event) => {
+                setArrivalDateFilter(event.target.value)
+                setShowTodayOnly(false)
+              }}
+              aria-label="Filter arrivals by date"
+            />
+
+            <select
+              value={arrivalModeFilter}
+              onChange={(event) => setArrivalModeFilter(event.target.value)}
+              aria-label="Filter arrivals by travel mode"
+            >
+              <option value="">All travel modes</option>
+              <option value="train">Train</option>
+              <option value="flight">Flight</option>
+              <option value="bus">Bus</option>
+              <option value="personal-vehicle">Personal vehicle</option>
+              <option value="other">Other</option>
+            </select>
+
+            <button
+              type="button"
+              className="filter-button"
+              onClick={() => {
+                setShowTodayOnly((current) => !current)
+                setArrivalDateFilter('')
+              }}
+              aria-pressed={showTodayOnly}
+            >
+              {showTodayOnly ? "Show all dates" : "Today's arrivals"}
+            </button>
+
+            <button
+              type="button"
+              className="filter-button"
+              onClick={clearArrivalFilters}
+            >
+              Clear filters
+            </button>
+          </div>
+
+          {arrivals.length === 0 ? (
+            <p className="empty-table">
+              No confirmed arrival dates have been submitted yet.
+            </p>
+          ) : filteredArrivals.length === 0 ? (
+            <p className="empty-table">
+              No arrivals match the selected filters.
+            </p>
+          ) : (
+            <div className="guest-table-wrap">
+              <table className="guest-table">
+                <thead>
+                  <tr>
+                    <th>Guest</th>
+                    <th>Guests</th>
+                    <th>Travel</th>
+                    <th>Arrival date</th>
+                    <th>Expected time</th>
+                    <th>Arrival location</th>
+                    <th>Time status</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {filteredArrivals.map((guest) => (
+                    <tr key={guest._id}>
+                      <td className="guest-name">
+                        {guest.name}
+                        <small className="dashboard-detail">
+                          {guest.phone}
+                        </small>
+                      </td>
+
+                      <td>{guest.guests}</td>
+
+                      <td>
+                        <span className="arrival-mode">
+                          {travelIcon(guest.travel?.mode)}
+                          {guest.travel?.mode || 'Not specified'}
+                        </span>
+                      </td>
+
+                      <td>
+                        {guest.travel?.arrivalDate
+                          ? new Date(
+                              guest.travel.arrivalDate
+                            ).toLocaleDateString()
+                          : '—'}
+                      </td>
+
+                      <td>
+                        {guest.travel?.expectedArrivalTime || 'Not given'}
+                      </td>
+
+                      <td>
+                        {guest.travel?.arrivalLocation ||
+                          guest.travel?.boardingLocation ||
+                          'Not given'}
+                      </td>
+
+                      <td>
+                        {guest.travel?.arrivalTimeStatus || 'Not confirmed'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {/* Guest management */}
         <section className="guest-section">
           <div className="guest-heading">
             <div>
@@ -319,6 +655,7 @@ const fetchGuests = useCallback(async () => {
           <form className="guest-filters" onSubmit={handleSearch}>
             <div className="guest-search">
               <Search size={17} />
+
               <input
                 type="search"
                 placeholder="Search name or phone number..."
@@ -353,6 +690,10 @@ const fetchGuests = useCallback(async () => {
                   <th>Phone</th>
                   <th>Attendance</th>
                   <th>Guests</th>
+                  <th>Travel</th>
+                  <th>Journey</th>
+                  <th>Arrival</th>
+                  <th>Accommodation</th>
                   <th>Message</th>
                   <th>Submitted</th>
                 </tr>
@@ -361,13 +702,13 @@ const fetchGuests = useCallback(async () => {
               <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan="6" className="empty-table">
+                    <td colSpan="10" className="empty-table">
                       Loading guest information...
                     </td>
                   </tr>
                 ) : guests.length === 0 ? (
                   <tr>
-                    <td colSpan="6" className="empty-table">
+                    <td colSpan="10" className="empty-table">
                       No matching RSVP submissions found.
                     </td>
                   </tr>
@@ -375,7 +716,9 @@ const fetchGuests = useCallback(async () => {
                   guests.map((guest) => (
                     <tr key={guest._id}>
                       <td className="guest-name">{guest.name}</td>
+
                       <td>{guest.phone}</td>
+
                       <td>
                         <span
                           className={`attendance-badge ${guest.attendance}`}
@@ -385,12 +728,77 @@ const fetchGuests = useCallback(async () => {
                             : 'Not attending'}
                         </span>
                       </td>
+
                       <td>{guest.guests}</td>
+
+                      <td>
+                        <strong>{guest.travel?.mode || '—'}</strong>
+
+                        {guest.rsvpType === 'family' && (
+                          <small className="dashboard-detail">
+                            Family · {guest.guests} guests
+                          </small>
+                        )}
+
+                        {guest.rsvpType === 'family' &&
+                          guest.hasChildrenUnderFive && (
+                            <small className="dashboard-detail">
+                              Children under 5 · Ages:{' '}
+                              {guest.childrenUnderFiveAges || 'Not given'}
+                            </small>
+                          )}
+                      </td>
+
+                      <td>
+                        {guest.travel?.journeyDate
+                          ? new Date(
+                              guest.travel.journeyDate
+                            ).toLocaleDateString()
+                          : '—'}
+
+                        <small className="dashboard-detail">
+                          {guest.travel?.originCity ||
+                            guest.travel?.boardingLocation ||
+                            ''}
+                        </small>
+                      </td>
+
+                      <td>
+                        {guest.travel?.arrivalDate
+                          ? new Date(
+                              guest.travel.arrivalDate
+                            ).toLocaleDateString()
+                          : '—'}
+
+                        <small className="dashboard-detail">
+                          {guest.travel?.expectedArrivalTime ||
+                            'Time not given'}
+                        </small>
+
+                        <small className="dashboard-detail">
+                          {guest.travel?.arrivalTimeStatus || ''}
+                        </small>
+                      </td>
+
+                      <td>
+                        {guest.accommodation?.required ? 'Required' : 'No'}
+
+                        {guest.accommodation?.required && (
+                          <small className="dashboard-detail">
+                            {guest.accommodation.rooms || 0} rooms ·{' '}
+                            {guest.accommodation.people || 0} people
+                          </small>
+                        )}
+                      </td>
+
                       <td className="guest-message">
                         {guest.message || '—'}
                       </td>
+
                       <td>
-                        {new Date(guest.createdAt).toLocaleDateString()}
+                        {new Date(
+                          guest.createdAt
+                        ).toLocaleDateString()}
                       </td>
                     </tr>
                   ))
@@ -406,7 +814,9 @@ const fetchGuests = useCallback(async () => {
 
             <div>
               <button
-                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                onClick={() =>
+                  setPage((current) => Math.max(1, current - 1))
+                }
                 disabled={page <= 1 || loading}
                 aria-label="Previous page"
               >
