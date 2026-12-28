@@ -1,10 +1,14 @@
-
 const express = require('express')
-const { createRSVP } = require('../controllers/rsvpController')
+const {
+  createRSVP,
+  updateRSVP,
+  getRSVPForEdit,
+} = require('../controllers/rsvpController')
 
 const router = express.Router()
 
-// Submit a wedding RSVP
 router.post('/', createRSVP)
+router.post('/edit/lookup', getRSVPForEdit)
+router.patch('/:id', updateRSVP)
 
 module.exports = router

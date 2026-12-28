@@ -35,7 +35,7 @@ app.use(cors({
 
     return callback(new Error('Origin not allowed by CORS'))
   },
-  methods: ['GET', 'POST'],
+  methods: ['GET', 'POST', 'PATCH'],
 }))
 
 /// Parse JSON requests
